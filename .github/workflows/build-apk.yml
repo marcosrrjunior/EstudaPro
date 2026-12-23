@@ -14,23 +14,35 @@ jobs:
 
     steps:
       - name: Baixar código do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configurar Android SDK e licenças
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Usando sdkmanager: $SDKMANAGER"
+            (yes || true) | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          else
+            echo "sdkmanager não encontrado em $SDK_ROOT/cmdline-tools; seguindo com SDK pré-instalado."
+          fi
 
       - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.3.1'
 
       - name: Preparar debug.keystore
+        shell: bash
         run: |
           if [ -f debug.keystore ]; then
             echo "Usando debug.keystore existente."
@@ -50,10 +62,8 @@ jobs:
             echo "debug.keystore temporária criada."
           fi
 
-      - name: Aceitar licenças do Android SDK
-        run: yes | sdkmanager --licenses > /dev/null || true
-
       - name: Compilar APK
+        shell: bash
         run: |
           if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x gradlew
@@ -63,6 +73,7 @@ jobs:
           fi
 
       - name: Mostrar SHA-1 da chave de assinatura
+        shell: bash
         run: |
           keytool -list -v \
             -keystore debug.keystore \
