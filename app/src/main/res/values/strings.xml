@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">EstudaPro</string>
+    <string name="brand_subtitle">Foco</string>
+    <string name="nav_today">Hoje</string>
+    <string name="nav_pdfs">PDFs</string>
+    <string name="nav_notebooks">Cadernos</string>
+    <string name="nav_flashcards">Flashcards</string>
+    <string name="nav_more">Mais</string>
+    <string name="auth_title">Seu espaço calmo de estudo</string>
+    <string name="auth_subtitle">PDFs com marcações, cadernos de revisão, flashcards FSRS-6, cronômetro e tutor socrático sincronizados na sua conta Google.</string>
+    <string name="auth_sign_in_google">Entrar com Google</string>
+    <string name="auth_privacy_note">Seus dados ficam isolados e protegidos na sua conta.</string>
+    <string name="feature_pdf_title">Leitor de PDF</string>
+    <string name="feature_fsrs_title">FSRS-6</string>
+    <string name="feature_tutor_title">Tutor IA</string>
+    <string name="feature_timer_title">Cronômetro</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Excluir</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_sign_out">Sair da conta</string>
+</resources>

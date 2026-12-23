@@ -1,0 +1,246 @@
+{
+  "entities": {
+    "Subject": {
+      "title": "Subject",
+      "description": "Disciplina de estudo vinculada a materiais, cadernos, flashcards e sessões.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome da disciplina (1..80 caracteres)." },
+        "color": { "type": "string", "description": "Cor hexadecimal da disciplina (#RRGGBB)." },
+        "difficulty": { "type": "integer", "description": "Dificuldade de 1 a 5." },
+        "knowledge": { "type": "integer", "description": "Nível de domínio de 0 a 100." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["name", "color", "difficulty", "knowledge", "createdAt", "updatedAt"]
+    },
+    "PdfFolder": {
+      "title": "PdfFolder",
+      "description": "Pasta organizadora da biblioteca de PDFs.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome da pasta (1..80 caracteres)." },
+        "tone": { "type": "string", "enum": ["blue", "violet", "teal", "amber", "rose", "indigo"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tone", "createdAt", "updatedAt"]
+    },
+    "PdfDocument": {
+      "title": "PdfDocument",
+      "description": "Metadados de documento PDF salvo localmente no dispositivo.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "originalName": { "type": "string" },
+        "localFileName": { "type": "string" },
+        "bytes": { "type": "integer" },
+        "subjectId": { "type": "string" },
+        "folderId": { "type": "string" },
+        "currentPage": { "type": "integer" },
+        "totalPages": { "type": "integer" },
+        "favorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "originalName", "localFileName", "bytes", "currentPage", "totalPages", "favorite", "createdAt", "updatedAt"]
+    },
+    "PdfAnnotation": {
+      "title": "PdfAnnotation",
+      "description": "Marcação (marca-texto, sublinhado, caneta ou nota) em uma página de PDF.",
+      "type": "object",
+      "properties": {
+        "pdfId": { "type": "string" },
+        "page": { "type": "integer" },
+        "kind": { "type": "string", "enum": ["highlight", "underline", "ink", "text"] },
+        "color": { "type": "string" },
+        "strokeWidth": { "type": "number" },
+        "text": { "type": "string" },
+        "comment": { "type": "string" },
+        "pointsData": { "type": "string", "description": "Coordenadas normalizadas 0..1 separadas por ponto e vírgula (x,y;...)." },
+        "grade": { "type": "string", "enum": ["again", "hard", "good", "easy"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pdfId", "page", "kind", "color", "strokeWidth", "createdAt", "updatedAt"]
+    },
+    "Notebook": {
+      "title": "Notebook",
+      "description": "Caderno editorial de estudo para consolidar trechos e comentários.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "tone": { "type": "string", "enum": ["blue", "violet", "teal", "amber", "rose", "indigo"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "tone", "createdAt", "updatedAt"]
+    },
+    "NotebookNote": {
+      "title": "NotebookNote",
+      "description": "Nota ou destaque vinculado a um caderno editorial.",
+      "type": "object",
+      "properties": {
+        "notebookId": { "type": "string" },
+        "pdfId": { "type": "string" },
+        "page": { "type": "integer" },
+        "section": { "type": "string" },
+        "quote": { "type": "string" },
+        "comment": { "type": "string" },
+        "color": { "type": "string" },
+        "lastGrade": { "type": "string", "enum": ["again", "hard", "good", "easy"] },
+        "stability": { "type": "number" },
+        "difficulty": { "type": "number" },
+        "lastReviewedAtMs": { "type": "integer" },
+        "reviewCount": { "type": "integer" },
+        "lapses": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["notebookId", "quote", "comment", "color", "page", "reviewCount", "lapses", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Cartão de revisão com estado de memória FSRS-6.",
+      "type": "object",
+      "properties": {
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "pdfId": { "type": "string" },
+        "sourceTitle": { "type": "string" },
+        "sourcePage": { "type": "integer" },
+        "sourceKind": { "type": "string", "enum": ["highlight", "text", "ink", "import", "manual", "ai"] },
+        "stability": { "type": "number" },
+        "difficulty": { "type": "number" },
+        "lastReviewedAtMs": { "type": "integer" },
+        "lastGrade": { "type": "string", "enum": ["again", "hard", "good", "easy"] },
+        "reviewCount": { "type": "integer" },
+        "lapses": { "type": "integer" },
+        "lastResult": { "type": "string", "enum": ["remembered", "forgot"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["front", "back", "sourceTitle", "sourcePage", "sourceKind", "reviewCount", "lapses", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Sessão registrada de estudo ou leitura de PDF.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "activity": { "type": "string", "enum": ["theory", "review", "questions", "law", "cases", "mock", "other"] },
+        "durationMs": { "type": "integer" },
+        "notes": { "type": "string" },
+        "source": { "type": "string" },
+        "dayKey": { "type": "string" },
+        "startedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["activity", "durationMs", "notes", "source", "dayKey", "startedAtMs", "createdAt", "updatedAt"]
+    },
+    "QuestionPractice": {
+      "title": "QuestionPractice",
+      "description": "Bloco de resolução de questões de concurso.",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "board": { "type": "string" },
+        "total": { "type": "integer" },
+        "correct": { "type": "integer" },
+        "wrong": { "type": "integer" },
+        "blank": { "type": "integer" },
+        "seconds": { "type": "integer" },
+        "dayKey": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["board", "total", "correct", "wrong", "blank", "seconds", "dayKey", "notes", "createdAt", "updatedAt"]
+    },
+    "StudyTarget": {
+      "title": "StudyTarget",
+      "description": "Meta quantitativa de estudo (páginas, horas, questões, aulas, etc.).",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string" },
+        "title": { "type": "string" },
+        "unit": { "type": "string", "enum": ["pages", "hours", "questions", "lessons", "cards", "custom"] },
+        "target": { "type": "number" },
+        "progress": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "unit", "target", "progress", "dueDate", "notes", "completed", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Preferências de estudo e aparência do usuário.",
+      "type": "object",
+      "properties": {
+        "retention": { "type": "integer" },
+        "dailyHours": { "type": "number" },
+        "weeklyHours": { "type": "number" },
+        "pomodoroMinutes": { "type": "integer" },
+        "breakMinutes": { "type": "integer" },
+        "darkMode": { "type": "boolean" },
+        "controlsHidden": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["retention", "dailyHours", "weeklyHours", "pomodoroMinutes", "breakMinutes", "darkMode", "controlsHidden", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "Subject" },
+      "description": "Disciplinas do usuário."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "PdfFolder" },
+      "description": "Pastas de PDF do usuário."
+    },
+    "/users/{userId}/pdfs/{pdfId}": {
+      "schema": { "$ref": "PdfDocument" },
+      "description": "Metadados de PDFs do usuário."
+    },
+    "/users/{userId}/annotations/{annotationId}": {
+      "schema": { "$ref": "PdfAnnotation" },
+      "description": "Anotações e destaques nos PDFs do usuário."
+    },
+    "/users/{userId}/notebooks/{notebookId}": {
+      "schema": { "$ref": "Notebook" },
+      "description": "Cadernos editoriais do usuário."
+    },
+    "/users/{userId}/notebookNotes/{noteId}": {
+      "schema": { "$ref": "NotebookNote" },
+      "description": "Notas dentro dos cadernos do usuário."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "Flashcard" },
+      "description": "Flashcards FSRS-6 do usuário."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "StudySession" },
+      "description": "Sessões de estudo e leitura do usuário."
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "QuestionPractice" },
+      "description": "Registros de questões resolvidas."
+    },
+    "/users/{userId}/targets/{targetId}": {
+      "schema": { "$ref": "StudyTarget" },
+      "description": "Metas de estudo do usuário."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "UserPreferences" },
+      "description": "Preferências de leitura e revisão FSRS."
+    }
+  }
+}

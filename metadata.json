@@ -1,0 +1,6 @@
+{
+  "name": "EstudaPro",
+  "description": "Sistema de estudos Foco para concursos com leitor de PDF e marcações, cadernos de revisão, flashcards com algoritmo FSRS-6, planejamento de estudo, cronômetro e tutor socrático com IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

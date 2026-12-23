@@ -1,0 +1,340 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidTone(tone) {
+      return tone in ['blue', 'violet', 'teal', 'amber', 'rose', 'indigo'];
+    }
+
+    function isValidGrade(grade) {
+      return grade in ['again', 'hard', 'good', 'easy'];
+    }
+
+    function isValidHexOrInkColor(color) {
+      return color is string && color.size() >= 3 && color.size() <= 16 &&
+        (color in ['yellow', 'green', 'blue', 'pink', 'purple'] || color.matches('^#[0-9a-fA-F]{6}$'));
+    }
+
+    function isValidSubject(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.color is string && data.color.matches('^#[0-9a-fA-F]{6}$') &&
+             data.difficulty is int && data.difficulty >= 1 && data.difficulty <= 5 &&
+             data.knowledge is int && data.knowledge >= 0 && data.knowledge <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPdfFolder(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             isValidTone(data.tone) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPdfDocument(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.originalName is string && data.originalName.size() >= 1 && data.originalName.size() <= 200 &&
+             data.localFileName is string && data.localFileName.size() >= 1 && data.localFileName.size() <= 200 &&
+             data.bytes is int && data.bytes >= 0 && data.bytes <= 104857600 &&
+             isValidOptionalString(data, 'subjectId', 128) &&
+             isValidOptionalString(data, 'folderId', 128) &&
+             data.currentPage is int && data.currentPage >= 1 && data.currentPage <= 100000 &&
+             data.totalPages is int && data.totalPages >= 1 && data.totalPages <= 100000 &&
+             data.favorite is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPdfAnnotation(data) {
+      return data.pdfId is string && isValidId(data.pdfId) &&
+             data.page is int && data.page >= 1 && data.page <= 100000 &&
+             data.kind in ['highlight', 'underline', 'ink', 'text'] &&
+             isValidHexOrInkColor(data.color) &&
+             data.strokeWidth is number && data.strokeWidth >= 0.5 && data.strokeWidth <= 40.0 &&
+             isValidOptionalString(data, 'text', 2000) &&
+             isValidOptionalString(data, 'comment', 2000) &&
+             isValidOptionalString(data, 'pointsData', 20000) &&
+             (!('grade' in data) || isValidGrade(data.grade)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotebook(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 600 &&
+             isValidOptionalString(data, 'subjectId', 128) &&
+             isValidTone(data.tone) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotebookNote(data) {
+      return data.notebookId is string && isValidId(data.notebookId) &&
+             isValidOptionalString(data, 'pdfId', 128) &&
+             data.page is int && data.page >= 0 && data.page <= 100000 &&
+             isValidOptionalString(data, 'section', 120) &&
+             data.quote is string && data.quote.size() <= 4000 &&
+             data.comment is string && data.comment.size() <= 4000 &&
+             isValidHexOrInkColor(data.color) &&
+             (!('lastGrade' in data) || isValidGrade(data.lastGrade)) &&
+             (!('stability' in data) || (data.stability is number && data.stability >= 0 && data.stability <= 40000)) &&
+             (!('difficulty' in data) || (data.difficulty is number && data.difficulty >= 0 && data.difficulty <= 15)) &&
+             (!('lastReviewedAtMs' in data) || (data.lastReviewedAtMs is int && data.lastReviewedAtMs >= 0)) &&
+             data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+             data.lapses is int && data.lapses >= 0 && data.lapses <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFlashcard(data) {
+      return data.front is string && data.front.size() >= 1 && data.front.size() <= 2000 &&
+             data.back is string && data.back.size() >= 1 && data.back.size() <= 4000 &&
+             isValidOptionalString(data, 'subjectId', 128) &&
+             isValidOptionalString(data, 'pdfId', 128) &&
+             data.sourceTitle is string && data.sourceTitle.size() <= 160 &&
+             data.sourcePage is int && data.sourcePage >= 0 && data.sourcePage <= 100000 &&
+             data.sourceKind in ['highlight', 'text', 'ink', 'import', 'manual', 'ai'] &&
+             (!('stability' in data) || (data.stability is number && data.stability >= 0 && data.stability <= 40000)) &&
+             (!('difficulty' in data) || (data.difficulty is number && data.difficulty >= 0 && data.difficulty <= 15)) &&
+             (!('lastReviewedAtMs' in data) || (data.lastReviewedAtMs is int && data.lastReviewedAtMs >= 0)) &&
+             (!('lastGrade' in data) || isValidGrade(data.lastGrade)) &&
+             (!('lastResult' in data) || data.lastResult in ['remembered', 'forgot']) &&
+             data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+             data.lapses is int && data.lapses >= 0 && data.lapses <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudySession(data) {
+      return isValidOptionalString(data, 'subjectId', 128) &&
+             data.activity in ['theory', 'review', 'questions', 'law', 'cases', 'mock', 'other'] &&
+             data.durationMs is int && data.durationMs >= 1000 && data.durationMs <= 86400000 &&
+             data.notes is string && data.notes.size() <= 2000 &&
+             data.source is string && data.source.size() <= 200 &&
+             data.dayKey is string && data.dayKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.startedAtMs is int && data.startedAtMs >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuestionPractice(data) {
+      return isValidOptionalString(data, 'subjectId', 128) &&
+             data.board is string && data.board.size() <= 80 &&
+             data.total is int && data.total >= 1 && data.total <= 1000 &&
+             data.correct is int && data.correct >= 0 && data.correct <= 1000 &&
+             data.wrong is int && data.wrong >= 0 && data.wrong <= 1000 &&
+             data.blank is int && data.blank >= 0 && data.blank <= 1000 &&
+             (data.correct + data.wrong + data.blank) <= data.total &&
+             data.seconds is int && data.seconds >= 0 && data.seconds <= 86400 &&
+             data.dayKey is string && data.dayKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.notes is string && data.notes.size() <= 1500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyTarget(data) {
+      return isValidOptionalString(data, 'subjectId', 128) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.unit in ['pages', 'hours', 'questions', 'lessons', 'cards', 'custom'] &&
+             data.target is number && data.target > 0 && data.target <= 100000 &&
+             data.progress is number && data.progress >= 0 && data.progress <= 100000 &&
+             data.dueDate is string && data.dueDate.size() <= 20 &&
+             data.notes is string && data.notes.size() <= 1500 &&
+             data.completed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPreferences(data) {
+      return data.retention in [85, 90, 95] &&
+             data.dailyHours is number && data.dailyHours >= 0.5 && data.dailyHours <= 16 &&
+             data.weeklyHours is number && data.weeklyHours >= 1 && data.weeklyHours <= 112 &&
+             data.pomodoroMinutes is int && data.pomodoroMinutes >= 5 && data.pomodoroMinutes <= 180 &&
+             data.breakMinutes is int && data.breakMinutes >= 1 && data.breakMinutes <= 60 &&
+             data.darkMode is bool &&
+             data.controlsHidden is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      match /subjects/{subjectId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(subjectId);
+        allow create: if isOwner(userId) && isValidId(subjectId) &&
+          incoming().keys().hasAll(['name', 'color', 'difficulty', 'knowledge', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['name', 'color', 'difficulty', 'knowledge', 'createdAt', 'updatedAt']) &&
+          isValidSubject(incoming());
+        allow update: if isOwner(userId) && isValidId(subjectId) &&
+          isValidSubject(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'difficulty', 'knowledge', 'updatedAt']);
+      }
+
+      match /folders/{folderId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(folderId);
+        allow create: if isOwner(userId) && isValidId(folderId) &&
+          incoming().keys().hasAll(['name', 'tone', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['name', 'tone', 'createdAt', 'updatedAt']) &&
+          isValidPdfFolder(incoming());
+        allow update: if isOwner(userId) && isValidId(folderId) &&
+          isValidPdfFolder(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tone', 'updatedAt']);
+      }
+
+      match /pdfs/{pdfId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(pdfId);
+        allow create: if isOwner(userId) && isValidId(pdfId) &&
+          incoming().keys().hasAll(['title', 'originalName', 'localFileName', 'bytes', 'currentPage', 'totalPages', 'favorite', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'originalName', 'localFileName', 'bytes', 'subjectId', 'folderId', 'currentPage', 'totalPages', 'favorite', 'createdAt', 'updatedAt']) &&
+          isValidPdfDocument(incoming());
+        allow update: if isOwner(userId) && isValidId(pdfId) &&
+          isValidPdfDocument(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subjectId', 'folderId', 'currentPage', 'totalPages', 'favorite', 'updatedAt']);
+      }
+
+      match /annotations/{annotationId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(annotationId);
+        allow create: if isOwner(userId) && isValidId(annotationId) &&
+          incoming().keys().hasAll(['pdfId', 'page', 'kind', 'color', 'strokeWidth', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['pdfId', 'page', 'kind', 'color', 'strokeWidth', 'text', 'comment', 'pointsData', 'grade', 'createdAt', 'updatedAt']) &&
+          isValidPdfAnnotation(incoming());
+        allow update: if isOwner(userId) && isValidId(annotationId) &&
+          isValidPdfAnnotation(incoming()) &&
+          incoming().pdfId == existing().pdfId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['color', 'strokeWidth', 'text', 'comment', 'pointsData', 'grade', 'updatedAt']);
+      }
+
+      match /notebooks/{notebookId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(notebookId);
+        allow create: if isOwner(userId) && isValidId(notebookId) &&
+          incoming().keys().hasAll(['title', 'description', 'tone', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['title', 'description', 'subjectId', 'tone', 'createdAt', 'updatedAt']) &&
+          isValidNotebook(incoming());
+        allow update: if isOwner(userId) && isValidId(notebookId) &&
+          isValidNotebook(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'subjectId', 'tone', 'updatedAt']);
+      }
+
+      match /notebookNotes/{noteId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(noteId);
+        allow create: if isOwner(userId) && isValidId(noteId) &&
+          incoming().keys().hasAll(['notebookId', 'page', 'quote', 'comment', 'color', 'reviewCount', 'lapses', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['notebookId', 'pdfId', 'page', 'section', 'quote', 'comment', 'color', 'lastGrade', 'stability', 'difficulty', 'lastReviewedAtMs', 'reviewCount', 'lapses', 'createdAt', 'updatedAt']) &&
+          isValidNotebookNote(incoming());
+        allow update: if isOwner(userId) && isValidId(noteId) &&
+          isValidNotebookNote(incoming()) &&
+          incoming().notebookId == existing().notebookId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['pdfId', 'page', 'section', 'quote', 'comment', 'color', 'lastGrade', 'stability', 'difficulty', 'lastReviewedAtMs', 'reviewCount', 'lapses', 'updatedAt']);
+      }
+
+      match /flashcards/{cardId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(cardId);
+        allow create: if isOwner(userId) && isValidId(cardId) &&
+          incoming().keys().hasAll(['front', 'back', 'sourceTitle', 'sourcePage', 'sourceKind', 'reviewCount', 'lapses', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['front', 'back', 'subjectId', 'pdfId', 'sourceTitle', 'sourcePage', 'sourceKind', 'stability', 'difficulty', 'lastReviewedAtMs', 'lastGrade', 'reviewCount', 'lapses', 'lastResult', 'createdAt', 'updatedAt']) &&
+          isValidFlashcard(incoming());
+        allow update: if isOwner(userId) && isValidId(cardId) &&
+          isValidFlashcard(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['front', 'back', 'subjectId', 'pdfId', 'sourceTitle', 'sourcePage', 'sourceKind', 'stability', 'difficulty', 'lastReviewedAtMs', 'lastGrade', 'reviewCount', 'lapses', 'lastResult', 'updatedAt']);
+      }
+
+      match /sessions/{sessionId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(sessionId);
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().keys().hasAll(['activity', 'durationMs', 'notes', 'source', 'dayKey', 'startedAtMs', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['subjectId', 'activity', 'durationMs', 'notes', 'source', 'dayKey', 'startedAtMs', 'createdAt', 'updatedAt']) &&
+          isValidStudySession(incoming());
+        allow update: if isOwner(userId) && isValidId(sessionId) &&
+          isValidStudySession(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'activity', 'durationMs', 'notes', 'updatedAt']);
+      }
+
+      match /questions/{questionId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(questionId);
+        allow create: if isOwner(userId) && isValidId(questionId) &&
+          incoming().keys().hasAll(['board', 'total', 'correct', 'wrong', 'blank', 'seconds', 'dayKey', 'notes', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['subjectId', 'board', 'total', 'correct', 'wrong', 'blank', 'seconds', 'dayKey', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidQuestionPractice(incoming());
+        allow update: if isOwner(userId) && isValidId(questionId) &&
+          isValidQuestionPractice(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'board', 'total', 'correct', 'wrong', 'blank', 'seconds', 'notes', 'updatedAt']);
+      }
+
+      match /targets/{targetId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(targetId);
+        allow create: if isOwner(userId) && isValidId(targetId) &&
+          incoming().keys().hasAll(['title', 'unit', 'target', 'progress', 'dueDate', 'notes', 'completed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['subjectId', 'title', 'unit', 'target', 'progress', 'dueDate', 'notes', 'completed', 'createdAt', 'updatedAt']) &&
+          isValidStudyTarget(incoming());
+        allow update: if isOwner(userId) && isValidId(targetId) &&
+          isValidStudyTarget(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'title', 'unit', 'target', 'progress', 'dueDate', 'notes', 'completed', 'updatedAt']);
+      }
+
+      match /preferences/{prefId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(prefId);
+        allow create: if isOwner(userId) && isValidId(prefId) &&
+          incoming().keys().hasAll(['retention', 'dailyHours', 'weeklyHours', 'pomodoroMinutes', 'breakMinutes', 'darkMode', 'controlsHidden', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['retention', 'dailyHours', 'weeklyHours', 'pomodoroMinutes', 'breakMinutes', 'darkMode', 'controlsHidden', 'createdAt', 'updatedAt']) &&
+          isValidUserPreferences(incoming());
+        allow update: if isOwner(userId) && isValidId(prefId) &&
+          isValidUserPreferences(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['retention', 'dailyHours', 'weeklyHours', 'pomodoroMinutes', 'breakMinutes', 'darkMode', 'controlsHidden', 'updatedAt']);
+      }
+    }
+  }
+}
