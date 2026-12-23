@@ -68,8 +68,48 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            echo "app/google-services.json restaurado do secret GOOGLE_SERVICES_JSON."
+            python3 - <<'PY'
+          import base64, json, os, re, sys
+
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          # Strip UTF-8 BOM and surrounding whitespace
+          cleaned = raw.lstrip("\ufeff").strip()
+
+          # Remove optional markdown code fences (```json ... ```)
+          if cleaned.startswith("```"):
+              cleaned = re.sub(r"^```[a-zA-Z0-9_-]*\s*", "", cleaned)
+              cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+
+          def try_parse(text):
+              data = json.loads(text)
+              if not isinstance(data, dict) or "project_info" not in data or "client" not in data:
+                  raise ValueError("JSON válido, mas não parece ser um google-services.json (faltam 'project_info'/'client').")
+              return text
+
+          parsed = None
+          first_err = None
+          try:
+              parsed = try_parse(cleaned)
+          except Exception as e:
+              first_err = e
+              # Fallback: maybe the secret was stored as base64
+              try:
+                  decoded = base64.b64decode(re.sub(r"\s+", "", cleaned)).decode("utf-8").lstrip("\ufeff").strip()
+                  parsed = try_parse(decoded)
+                  print("Secret GOOGLE_SERVICES_JSON decodificado de Base64 com sucesso.")
+              except Exception:
+                  pass
+
+          if parsed is None:
+              print(f"::error::O secret GOOGLE_SERVICES_JSON não contém um JSON válido ({first_err}).", file=sys.stderr)
+              print("Dica: abra app/google-services.json no editor, copie TODO o conteúdo (começando com '{' e terminando com '}') e salve novamente no secret GOOGLE_SERVICES_JSON (sem aspas extras, sem caminho de arquivo e sem texto antes).", file=sys.stderr)
+              print(f"Diagnóstico: tamanho={len(raw)} chars, começa com '{cleaned[:1]}', termina com '{cleaned[-1:]}'.", file=sys.stderr)
+              sys.exit(1)
+
+          with open("app/google-services.json", "w", encoding="utf-8") as f:
+              f.write(parsed)
+          print("app/google-services.json restaurado e validado a partir do secret GOOGLE_SERVICES_JSON.")
+          PY
           elif [ -f app/google-services.json ]; then
             echo "Usando app/google-services.json do repositório."
           else
