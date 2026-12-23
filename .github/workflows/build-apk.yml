@@ -41,6 +41,13 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
+      - name: Restaurar chave de assinatura salva (cache)
+        id: cache-keystore
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: estudapro-personal-debug-keystore-v1
+
       - name: Preparar debug.keystore
         shell: bash
         env:
@@ -50,7 +57,7 @@ jobs:
             printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > debug.keystore
             echo "debug.keystore restaurada a partir do secret DEBUG_KEYSTORE_BASE64."
           elif [ -f debug.keystore ]; then
-            echo "Usando debug.keystore existente."
+            echo "Usando debug.keystore existente (restaurada do cache ou repositório)."
           elif [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
             echo "debug.keystore restaurada a partir de debug.keystore.base64."
@@ -64,7 +71,7 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
-            echo "::warning::debug.keystore.base64 não encontrado no repositório. Uma chave temporária foi criada — o login com Google exigirá cadastrar o SHA-1 desta chave no Firebase ou configurar o secret DEBUG_KEYSTORE_BASE64."
+            echo "Nova debug.keystore pessoal gerada e salva no cache do GitHub Actions."
           fi
 
       - name: Verificar google-services.json
@@ -142,19 +149,24 @@ jobs:
           INFO="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:" || true)"
           echo "$INFO"
           ACTUAL_SHA1="$(echo "$INFO" | grep "SHA1:" | head -n 1 | sed 's/.*SHA1:[[:space:]]*//' | tr -d '\r')"
+          ACTUAL_SHA256="$(echo "$INFO" | grep "SHA256:" | head -n 1 | sed 's/.*SHA256:[[:space:]]*//' | tr -d '\r')"
           if [ "$ACTUAL_SHA1" = "$EXPECTED_SHA1" ]; then
             echo "SHA-1 confere com o cadastrado no Firebase."
             {
               echo "### Assinatura do APK"
-              echo "SHA-1: \`$ACTUAL_SHA1\` (confere com o Firebase)"
+              echo "- SHA-1: \`$ACTUAL_SHA1\` (**confere com o Firebase**)"
             } >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::SHA-1 do APK ($ACTUAL_SHA1) é diferente do cadastrado no Firebase ($EXPECTED_SHA1). O login com Google não funcionará até cadastrar este SHA-1 no Firebase ou adicionar o secret DEBUG_KEYSTORE_BASE64."
+            echo "::warning::SHA-1 do APK ($ACTUAL_SHA1) ainda precisa ser cadastrado no Firebase para o login com Google funcionar."
             {
-              echo "### Atenção: SHA-1 diferente do Firebase"
-              echo "- SHA-1 deste APK: \`$ACTUAL_SHA1\`"
-              echo "- SHA-1 esperado: \`$EXPECTED_SHA1\`"
-              echo "Cadastre o SHA-1 deste APK no console do Firebase (ou adicione o secret \`DEBUG_KEYSTORE_BASE64\`) para o login com Google funcionar."
+              echo "### Ação necessária para o Login com Google funcionar"
+              echo "Cadastre este **SHA-1** no Firebase Console (a chave foi salva no cache para ser reutilizada nos próximos builds):"
+              echo "- **SHA-1:** \`$ACTUAL_SHA1\`"
+              echo "- **SHA-256:** \`$ACTUAL_SHA256\`"
+              echo "- **App Android:** \`com.aistudio.estudapro.kmpvqr\`"
+              echo "- **Onde adicionar:** https://console.firebase.google.com/project/gen-lang-client-0818943511/settings/general → **Seus apps** → \`com.aistudio.estudapro.kmpvqr\` → **Adicionar impressão digital**."
+              echo ""
+              echo "Depois de salvar o SHA-1 no Firebase, aguarde alguns minutos e tente entrar com Google no app novamente (não precisa nem gerar outro APK)."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
