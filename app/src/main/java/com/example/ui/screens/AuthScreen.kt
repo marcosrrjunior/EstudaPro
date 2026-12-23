@@ -67,13 +67,15 @@ import com.example.ui.theme.EstudaProThemeDefaults
  */
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    firebaseUnavailableMessage: String? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val displayError = firebaseUnavailableMessage ?: errorMessage
     val fn = EstudaProThemeDefaults.colors
     val isDark = isSystemInDarkTheme()
 
@@ -83,14 +85,16 @@ fun AuthScreen(
     val entryNote = if (isDark) EntryNoteDark else EntryNoteLight
     val entryLine = if (isDark) EntryLineDark else EntryLineLight
 
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = onAuthSuccess,
-            onUnauthenticated = {},
-            scope = scope
-        )
+    LaunchedEffect(firebaseUnavailableMessage) {
+        if (firebaseUnavailableMessage == null) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = onAuthSuccess,
+                onUnauthenticated = {},
+                scope = scope
+            )
+        }
     }
 
     Box(
@@ -173,7 +177,7 @@ fun AuthScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    if (errorMessage != null) {
+                    if (displayError != null) {
                         Spacer(Modifier.height(16.dp))
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -182,7 +186,7 @@ fun AuthScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = errorMessage ?: "",
+                                text = displayError,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = fn.danger,
                                 modifier = Modifier.padding(12.dp)
@@ -213,7 +217,7 @@ fun AuthScreen(
                                 }
                             )
                         },
-                        enabled = !isLoading,
+                        enabled = !isLoading && firebaseUnavailableMessage == null,
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = entryText,

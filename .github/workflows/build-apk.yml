@@ -73,7 +73,11 @@ jobs:
           elif [ -f app/google-services.json ]; then
             echo "Usando app/google-services.json do repositório."
           else
-            echo "::warning::app/google-services.json não encontrado no repositório. Adicione-o ao repositório privado ou como secret GOOGLE_SERVICES_JSON para o Firebase e login com Google funcionarem no APK."
+            echo "::warning::app/google-services.json não encontrado no repositório. Adicione-o como secret GOOGLE_SERVICES_JSON para o Firebase e login com Google funcionarem no APK."
+            {
+              echo "### Atenção: \`google-services.json\` ausente"
+              echo "O APK será compilado e abrirá normalmente, mas o login com Google/Firebase ficará desativado até que você adicione o secret \`GOOGLE_SERVICES_JSON\` em **Settings → Secrets and variables → Actions** e gere o APK novamente."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Compilar APK

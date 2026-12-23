@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.isFirebaseInitialized
 import com.example.auth.signOutUser
 import com.example.data.EstudaProRepository
 import com.example.data.PdfFileStore
@@ -135,16 +136,48 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun EstudaProRoot() {
-    var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
+    val context = LocalContext.current
+    val firebaseReady = remember(context) { isFirebaseInitialized(context) }
+
+    if (!firebaseReady) {
+        EstudaProTheme(darkTheme = false) {
+            AuthScreen(
+                onAuthSuccess = {},
+                firebaseUnavailableMessage = "Este APK foi compilado sem o arquivo google-services.json. No GitHub, adicione o secret GOOGLE_SERVICES_JSON em Settings → Secrets and variables → Actions e gere um novo APK."
+            )
+        }
+        return
+    }
+
+    var currentUser by remember {
+        mutableStateOf<FirebaseUser?>(
+            try {
+                Firebase.auth.currentUser
+            } catch (_: Exception) {
+                null
+            }
+        )
+    }
     DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth -> currentUser = auth.currentUser }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        val auth = try {
+            Firebase.auth
+        } catch (_: Exception) {
+            null
+        }
+        val listener = FirebaseAuth.AuthStateListener { a -> currentUser = a.currentUser }
+        auth?.addAuthStateListener(listener)
+        onDispose { auth?.removeAuthStateListener(listener) }
     }
 
     if (currentUser == null) {
         EstudaProTheme(darkTheme = false) {
-            AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+            AuthScreen(onAuthSuccess = {
+                currentUser = try {
+                    Firebase.auth.currentUser
+                } catch (_: Exception) {
+                    null
+                }
+            })
         }
     } else {
         val user = currentUser!!

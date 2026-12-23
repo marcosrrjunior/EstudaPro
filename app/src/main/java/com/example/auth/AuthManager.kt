@@ -14,6 +14,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -39,6 +40,14 @@ private fun getDefaultWebClientId(context: Context): String? {
     }
 }
 
+fun isFirebaseInitialized(context: Context): Boolean = try {
+    val appContext = context.applicationContext
+    FirebaseApp.getApps(appContext).isNotEmpty() || FirebaseApp.initializeApp(appContext) != null
+} catch (e: Exception) {
+    Log.w("Auth", "Firebase não inicializado: ${e.message}")
+    false
+}
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -46,6 +55,10 @@ fun attemptAutoSignIn(
     onUnauthenticated: () -> Unit,
     scope: CoroutineScope
 ) {
+    if (!isFirebaseInitialized(context)) {
+        onUnauthenticated()
+        return
+    }
     if (Firebase.auth.currentUser != null) {
         onAuthSuccess()
         return
@@ -97,6 +110,10 @@ fun onGoogleSignInClicked(
         onAuthError("Não foi possível iniciar o login sem uma Activity válida.")
         return
     }
+    if (!isFirebaseInitialized(context)) {
+        onAuthError("Configuração do Firebase ausente neste APK (google-services.json). Adicione o secret GOOGLE_SERVICES_JSON no GitHub e gere um novo APK.")
+        return
+    }
     val clientId = getDefaultWebClientId(context) ?: run {
         onAuthError("Configuração do Google Sign-In ausente (google-services.json).")
         return
@@ -140,7 +157,11 @@ fun signOutUser(
             } catch (e: Exception) {
                 Log.w("Auth", "Failed to clear credential state: ${e.message}")
             } finally {
-                Firebase.auth.signOut()
+                try {
+                    Firebase.auth.signOut()
+                } catch (e: Exception) {
+                    Log.w("Auth", "Failed to sign out from Firebase: ${e.message}")
+                }
                 onSignOutComplete()
             }
         }

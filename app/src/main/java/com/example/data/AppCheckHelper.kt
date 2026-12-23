@@ -18,7 +18,11 @@ private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
         if (FirebaseApp.getApps(context).isEmpty()) {
-            FirebaseApp.initializeApp(context)
+            val initialized = FirebaseApp.initializeApp(context)
+            if (initialized == null && FirebaseApp.getApps(context).isEmpty()) {
+                Log.w(APP_CHECK_TAG, "FirebaseApp unavailable (missing google-services.json). Skipping App Check setup.")
+                return
+            }
         }
 
         if (BuildConfig.DEBUG) {
